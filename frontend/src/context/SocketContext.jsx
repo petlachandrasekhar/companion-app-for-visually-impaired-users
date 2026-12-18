@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext.jsx';
+import { getAuthToken } from '../services/api.js';
 
 const SocketContext = createContext(null);
 
@@ -19,6 +20,7 @@ export function SocketProvider({ children }) {
     );
     const connection = io(socketUrl, {
       withCredentials: true,
+      auth: { token: getAuthToken() },
       reconnection: true,
       reconnectionAttempts: 8,
     });

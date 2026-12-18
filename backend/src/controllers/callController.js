@@ -32,7 +32,8 @@ const endCall = [
       call.endedAt = new Date();
       await call.save();
       await VolunteerRequest.findByIdAndUpdate(call.request, { status: 'COMPLETED' });
-      await Volunteer.findOneAndUpdate({ user: call.volunteer, verified: true, availability: 'BUSY' }, { availability: 'AVAILABLE' });
+      const freed = await Volunteer.findOneAndUpdate({ user: call.volunteer, verified: true, availability: 'BUSY' }, { availability: 'AVAILABLE' });
+      if (freed) req.app.get('io')?.in(`user:${call.volunteer}`).socketsJoin('volunteers:available');
       const notification = await Notification.create({ user: call.user, type: 'CALL_ENDED', message: 'Your volunteer call has ended.', data: { callId: call.id } });
       req.app.get('io')?.to(`user:${call.user}`).emit('notification:new', notification);
       req.app.get('io')?.to(`user:${call.user}`).emit('call:ended', { callId: call.id });

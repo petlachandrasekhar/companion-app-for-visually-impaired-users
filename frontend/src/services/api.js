@@ -17,6 +17,31 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+const TOKEN_KEY = 'bala_token';
+
+export function getAuthToken() {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) window.localStorage.setItem(TOKEN_KEY, token);
+    else window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Storage may be unavailable; the HttpOnly cookie remains a fallback.
+  }
+}
+
+api.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
 export function apiMessage(error) {
   if (error?.response?.data?.message) return error.response.data.message;
   if (error?.code === 'ECONNABORTED') return 'The request took too long. Please try again.';

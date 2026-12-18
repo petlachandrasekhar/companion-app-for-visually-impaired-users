@@ -111,9 +111,9 @@ const availability = [
       { new: true, runValidators: true },
     );
     if (!volunteer) throw new ApiError(403, 'Your volunteer profile must be verified before setting availability.');
-    const socket = req.app.get('io');
-    if (req.body.availability === 'AVAILABLE') socket?.to('volunteers:available').emit('volunteer:availability', { volunteerId: req.user.id, available: true });
-    else socket?.to('volunteers:available').emit('volunteer:availability', { volunteerId: req.user.id, available: false });
+    const io = req.app.get('io');
+    if (req.body.availability === 'AVAILABLE') io?.in(`user:${req.user.id}`).socketsJoin('volunteers:available');
+    else io?.in(`user:${req.user.id}`).socketsLeave('volunteers:available');
     res.json({ success: true, data: { availability: volunteer.availability } });
   }),
 ];
@@ -137,6 +137,7 @@ const accept = [
       await Volunteer.findOneAndUpdate({ _id: volunteer.id, availability: 'BUSY' }, { availability: 'AVAILABLE' });
       throw new ApiError(409, 'This request is no longer available.');
     }
+    req.app.get('io')?.in(`user:${req.user.id}`).socketsLeave('volunteers:available');
     let call;
     try {
       call = await CallSession.create({ request: request._id, user: request.user, volunteer: req.user.id });

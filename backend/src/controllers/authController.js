@@ -7,7 +7,7 @@ const { getOrCreatePreference } = require('../services/preferenceService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../utils/validateRequest');
-const { signToken, setAuthCookie } = require('../services/tokenService');
+const { signToken, setAuthCookie, cookieOptions } = require('../services/tokenService');
 const { SUPPORTED_LANGUAGES } = require('../constants/languages');
 
 const registerValidation = [
@@ -30,9 +30,12 @@ const register = asyncHandler(async (req, res) => {
   if (await User.exists({ email })) throw new ApiError(409, 'An account with this email already exists.');
   const user = await User.create({ name, email, passwordHash: password, role });
   const preference = await UserPreference.create({ user: user.id, language });
-  if (role === 'VOLUNTEER') await Volunteer.create({ user: user._id });
-  setAuthCookie(res, signToken(user._id.toString()));
-  res.status(201).json({ success: true, data: { user: publicUser(user, preference) } });
+  if (role === 'VOLUNTEER') {
+    await Volunteer.create({ user: user._id, verified: process.env.VOLUNTEER_AUTO_VERIFY === 'true' });
+  }
+  const token = signToken(user._id.toString());
+  setAuthCookie(res, token);
+  res.status(201).json({ success: true, data: { user: publicUser(user, preference), token } });
 });
 
 const login = asyncHandler(async (req, res) => {
@@ -42,8 +45,9 @@ const login = asyncHandler(async (req, res) => {
   }
   if (user.status !== 'ACTIVE') throw new ApiError(403, 'This account has been suspended.');
   const preference = await getOrCreatePreference(user.id);
-  setAuthCookie(res, signToken(user._id.toString()));
-  res.json({ success: true, data: { user: publicUser(user, preference) } });
+  const token = signToken(user._id.toString());
+  setAuthCookie(res, token);
+  res.json({ success: true, data: { user: publicUser(user, preference), token } });
 });
 
 const me = asyncHandler(async (req, res) => {
@@ -51,11 +55,7 @@ const me = asyncHandler(async (req, res) => {
 });
 
 const logout = asyncHandler(async (req, res) => {
-  res.clearCookie('bala_token', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-  });
+  res.clearCookie('bala_token', cookieOptions());
   res.json({ success: true, message: 'You have been signed out.' });
 });
 

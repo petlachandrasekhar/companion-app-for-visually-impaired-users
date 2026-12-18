@@ -12,6 +12,7 @@ const errorHandler = require('./middleware/errorHandler');
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({ origin: originCheck, credentials: true }));
 app.use(express.json({ limit: `${Math.max(8, Number(process.env.UPLOAD_MAX_MB || 8) + 2)}mb` }));

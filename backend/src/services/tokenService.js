@@ -6,13 +6,13 @@ function signToken(userId) {
   });
 }
 
-function setAuthCookie(res, token) {
-  res.cookie('bala_token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+function cookieOptions() {
+  const production = process.env.NODE_ENV === 'production';
+  return { httpOnly: true, secure: production, sameSite: production ? 'none' : 'lax' };
 }
 
-module.exports = { signToken, setAuthCookie };
+function setAuthCookie(res, token) {
+  res.cookie('bala_token', token, { ...cookieOptions(), maxAge: 7 * 24 * 60 * 60 * 1000 });
+}
+
+module.exports = { signToken, setAuthCookie, cookieOptions };
