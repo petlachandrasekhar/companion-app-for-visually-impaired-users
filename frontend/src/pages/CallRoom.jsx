@@ -36,10 +36,18 @@ export default function CallRoom() {
   }, [id]);
 
   useEffect(() => {
-    if (localVideoRef.current && localStream) localVideoRef.current.srcObject = localStream;
-  }, [localStream]);
+    const video = localVideoRef.current;
+    if (video && localStream && !cameraOff) {
+      if (video.srcObject !== localStream) video.srcObject = localStream;
+      video.play?.().catch(() => {});
+    }
+  }, [localStream, cameraOff]);
   useEffect(() => {
-    if (remoteVideoRef.current && remoteStream) remoteVideoRef.current.srcObject = remoteStream;
+    const video = remoteVideoRef.current;
+    if (video && remoteStream) {
+      if (video.srcObject !== remoteStream) video.srcObject = remoteStream;
+      video.play?.().catch(() => {});
+    }
   }, [remoteStream]);
   useEffect(() => {
     if (ended || !call?.startedAt) return undefined;
